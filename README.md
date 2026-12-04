@@ -67,6 +67,10 @@ Open http://localhost:5173 and create an account.
 
 ## Production deployment
 
+**Free hosting (Vercel + Render + Neon):** follow [DEPLOY.md](DEPLOY.md).
+
+**Self-hosted with Docker Compose:**
+
 Create a `.env.prod` file (git-ignored) with these settings. Generate secrets with `openssl rand -base64 48`.
 
 | Variable | Purpose |

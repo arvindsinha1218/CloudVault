@@ -5,6 +5,8 @@ import com.oracle.bmc.Region;
 import com.oracle.bmc.auth.AbstractAuthenticationDetailsProvider;
 import com.oracle.bmc.auth.ConfigFileAuthenticationDetailsProvider;
 import com.oracle.bmc.auth.InstancePrincipalsAuthenticationDetailsProvider;
+import com.oracle.bmc.auth.SimpleAuthenticationDetailsProvider;
+import com.oracle.bmc.auth.StringPrivateKeySupplier;
 import com.oracle.bmc.model.BmcException;
 import com.oracle.bmc.model.Range;
 import com.oracle.bmc.objectstorage.ObjectStorageClient;
@@ -42,9 +44,20 @@ public class OciStorageProvider implements StorageProvider {
     public OciStorageProvider(AppProperties props) throws IOException {
         this.props = props;
         var cfg = props.storage().oci();
-        AbstractAuthenticationDetailsProvider auth = "config_file".equals(cfg.auth())
-                ? new ConfigFileAuthenticationDetailsProvider(cfg.configFile().replace("~", System.getProperty("user.home")), cfg.profile())
-                : InstancePrincipalsAuthenticationDetailsProvider.builder().build();
+        AbstractAuthenticationDetailsProvider auth = switch (cfg.auth()) {
+            case "config_file" -> new ConfigFileAuthenticationDetailsProvider(
+                    cfg.configFile().replace("~", System.getProperty("user.home")), cfg.profile());
+            // For hosts outside OCI: key material comes from environment variables / the host's secret store.
+            case "api_key" -> SimpleAuthenticationDetailsProvider.builder()
+                    .tenantId(cfg.tenancyId())
+                    .userId(cfg.userId())
+                    .fingerprint(cfg.fingerprint())
+                    // Accept the PEM either with real newlines or with literal "\n" sequences (single-line env vars).
+                    .privateKeySupplier(new StringPrivateKeySupplier(cfg.privateKey().replace("\\n", "\n")))
+                    .region(Region.fromRegionId(cfg.region()))
+                    .build();
+            default -> InstancePrincipalsAuthenticationDetailsProvider.builder().build();
+        };
         this.client = ObjectStorageClient.builder().region(Region.fromRegionId(cfg.region())).build(auth);
         this.bucket = cfg.bucket();
         this.namespace = cfg.namespace() == null || cfg.namespace().isBlank()

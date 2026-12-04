@@ -1,0 +1,55 @@
+# Render Blueprint for the CloudVault API (+ in-process background worker) on the free plan.
+# Render > New > Blueprint > pick this repo. Values marked sync:false are asked for during setup.
+services:
+  - type: web
+    name: cloudvault-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: CLOUDVAULT_ENV
+        value: prod
+      # Free instances have 512 MB RAM: keep the JVM small and start fast.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=65 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
+      # Neon: jdbc:postgresql://<host>/<db>?sslmode=require  (host from Neon's *direct* connection string)
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      # Your Vercel site, e.g. https://cloudvault.vercel.app (no trailing slash)
+      - key: PUBLIC_WEB_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # This Render service's own URL, e.g. https://cloudvault-api.onrender.com
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: LOCAL_STORAGE_SIGNING_SECRET
+        generateValue: true
+      - key: MOCK_WEBHOOK_SECRET
+        generateValue: true
+      # local = files on the instance disk (wiped on restart/redeploy; demo only). oci = Oracle Object Storage.
+      - key: STORAGE_PROVIDER
+        value: local
+      - key: LOCAL_STORAGE_ROOT
+        value: /app/data/objects
+      # mock = test checkout (no real money). Switch to razorpay and add RAZORPAY_* keys for real payments.
+      - key: BILLING_GATEWAY
+        value: mock
+      - key: WORKER_ENABLED
+        value: "true"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

@@ -8,7 +8,8 @@ spring:
   application:
     name: cloudvault-api
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:cloudvault}
+    # DB_URL (full JDBC URL, e.g. Neon: jdbc:postgresql://host/db?sslmode=require) overrides host/port/name
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:cloudvault}}
     username: ${DB_USERNAME:cloudvault}
     password: ${DB_PASSWORD:cloudvault}
     hikari:
@@ -61,10 +62,15 @@ cloudvault:
       region: ${OCI_REGION:ap-mumbai-1}
       namespace: ${OCI_NAMESPACE:}
       bucket: ${OCI_BUCKET:cloudvault-dev}
-      # instance_principal (recommended on OCI Compute) | config_file (developer laptop)
+      # instance_principal (OCI Compute) | config_file (developer laptop) | api_key (other hosts, e.g. Render)
       auth: ${OCI_AUTH:instance_principal}
       config-file: ${OCI_CONFIG_FILE:~/.oci/config}
       profile: ${OCI_PROFILE:DEFAULT}
+      # api_key mode: values from OCI Console > Profile > API keys
+      tenancy-id: ${OCI_TENANCY_ID:}
+      user-id: ${OCI_USER_ID:}
+      fingerprint: ${OCI_FINGERPRINT:}
+      private-key: ${OCI_PRIVATE_KEY:}
   billing:
     gateway: ${BILLING_GATEWAY:mock}             # mock | razorpay
     grace-days: ${BILLING_GRACE_DAYS:7}

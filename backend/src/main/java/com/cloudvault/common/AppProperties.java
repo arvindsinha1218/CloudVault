@@ -22,7 +22,8 @@ public record AppProperties(
     public record Storage(String provider, int urlTtlSeconds, int uploadSessionTtlMinutes,
                           int maxConcurrentUploadsPerUser, Local local, Oci oci) {
         public record Local(String root, String signingSecret) {}
-        public record Oci(String region, String namespace, String bucket, String auth, String configFile, String profile) {}
+        public record Oci(String region, String namespace, String bucket, String auth, String configFile, String profile,
+                          String tenancyId, String userId, String fingerprint, String privateKey) {}
     }
 
     public record Billing(String gateway, int graceDays, String mockWebhookSecret, Razorpay razorpay) {
