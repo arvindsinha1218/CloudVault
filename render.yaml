@@ -27,9 +27,7 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      # This Render service's own URL, e.g. https://cloudvault-api.onrender.com
-      - key: PUBLIC_API_URL
-        sync: false
+      # PUBLIC_API_URL is optional on Render: the app falls back to RENDER_EXTERNAL_URL (set by Render).
       - key: JWT_SECRET
         generateValue: true
       - key: LOCAL_STORAGE_SIGNING_SECRET

@@ -42,7 +42,8 @@ management:
 
 cloudvault:
   public-web-url: ${PUBLIC_WEB_URL:http://localhost:5173}
-  public-api-url: ${PUBLIC_API_URL:http://localhost:8080}
+  # Falls back to Render's auto-provided RENDER_EXTERNAL_URL, then localhost for dev.
+  public-api-url: ${PUBLIC_API_URL:${RENDER_EXTERNAL_URL:http://localhost:8080}}
   cors-origins: ${CORS_ORIGINS:http://localhost:5173}
   environment: ${CLOUDVAULT_ENV:dev}
   jwt:
