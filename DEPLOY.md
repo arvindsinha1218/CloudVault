@@ -20,17 +20,15 @@ Do the steps in order, because each one produces a value the next one needs. Kee
 ## 1. Database: Neon
 
 1. Sign up, then **Create project**. Pick a region near your users, such as AWS Singapore.
-2. Open **Connect**, turn **Connection pooling off** (Flyway needs a direct connection), and copy the connection string. It looks like `postgresql://USER:PASSWORD@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
-3. Split it into three values:
-   - `DB_URL`: `jdbc:postgresql://ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require` (add `jdbc:` to the front and remove the `USER:PASSWORD@` part)
-   - `DB_USERNAME`: the `USER` part
-   - `DB_PASSWORD`: the `PASSWORD` part
+2. Open **Connect**, turn **Connection pooling off** (Flyway needs a direct connection), and copy the connection string. It looks like `postgresql://USER:PASSWORD@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`. This is your `DATABASE_URL`; paste it as-is.
+
+   Or, with the Neon CLI: `neon login`, then `neon init --project-id <id> --org-id <org> --no-config` writes `DATABASE_URL_UNPOOLED` (the direct string) into `.env`.
 
 ## 2. API: Render
 
 1. Sign up with GitHub, then go to **New → Blueprint** and choose the `CloudVault` repository. Render reads `render.yaml`.
 2. Fill in the values it asks for:
-   - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`: from step 1.
+   - `DATABASE_URL`: the direct Neon connection string from step 1.
    - `PUBLIC_API_URL`: `https://cloudvault-api.onrender.com`. If Render gives the service a different name, use that URL, and also change it in `web/vercel.json` (step 3).
    - `PUBLIC_WEB_URL` and `CORS_ORIGINS`: your Vercel URL, such as `https://cloudvault.vercel.app`. If you don't know it yet, enter a placeholder and update it after step 3.
    - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: your platform admin login. Use a strong password.
