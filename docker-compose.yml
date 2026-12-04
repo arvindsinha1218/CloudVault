@@ -1,0 +1,52 @@
+# Local development stack: PostgreSQL 16 + CloudVault API (local object storage, mock billing, in-process worker).
+# Web app runs separately with `npm run dev` in ./web (Vite proxies /api to :8080).
+name: cloudvault-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cloudvault
+      POSTGRES_USER: ${DB_USERNAME:-cloudvault}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cloudvault}
+    # Not published to the host: only the API container reaches the database.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-cloudvault}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    image: cloudvault/api:dev
+    restart: unless-stopped
+    environment:
+      CLOUDVAULT_ENV: dev
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: cloudvault
+      DB_USERNAME: ${DB_USERNAME:-cloudvault}
+      DB_PASSWORD: ${DB_PASSWORD:-cloudvault}
+      PUBLIC_WEB_URL: http://localhost:5173
+      PUBLIC_API_URL: http://localhost:5173
+      CORS_ORIGINS: http://localhost:5173
+      STORAGE_PROVIDER: local
+      LOCAL_STORAGE_ROOT: /app/data/objects
+      BILLING_GATEWAY: mock
+      WORKER_ENABLED: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cloudvault.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - objects:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  objects:

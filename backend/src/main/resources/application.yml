@@ -1,0 +1,103 @@
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: cloudvault-api
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:cloudvault}
+    username: ${DB_USERNAME:cloudvault}
+    password: ${DB_PASSWORD:cloudvault}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none   # Flyway owns the schema
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      enabled: false
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+cloudvault:
+  public-web-url: ${PUBLIC_WEB_URL:http://localhost:5173}
+  public-api-url: ${PUBLIC_API_URL:http://localhost:8080}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  environment: ${CLOUDVAULT_ENV:dev}
+  jwt:
+    # Must be >= 32 bytes. Override in every non-dev environment (OCI Vault / secret manager).
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+    access-ttl-minutes: ${JWT_ACCESS_TTL_MINUTES:15}
+    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:30}
+  storage:
+    provider: ${STORAGE_PROVIDER:local}          # local | oci
+    url-ttl-seconds: ${STORAGE_URL_TTL_SECONDS:900}
+    upload-session-ttl-minutes: ${UPLOAD_SESSION_TTL_MINUTES:60}
+    max-concurrent-uploads-per-user: ${MAX_CONCURRENT_UPLOADS:10}
+    local:
+      root: ${LOCAL_STORAGE_ROOT:./data/objects}
+      signing-secret: ${LOCAL_STORAGE_SIGNING_SECRET:dev-only-blob-signing-secret-change-me}
+    oci:
+      region: ${OCI_REGION:ap-mumbai-1}
+      namespace: ${OCI_NAMESPACE:}
+      bucket: ${OCI_BUCKET:cloudvault-dev}
+      # instance_principal (recommended on OCI Compute) | config_file (developer laptop)
+      auth: ${OCI_AUTH:instance_principal}
+      config-file: ${OCI_CONFIG_FILE:~/.oci/config}
+      profile: ${OCI_PROFILE:DEFAULT}
+  billing:
+    gateway: ${BILLING_GATEWAY:mock}             # mock | razorpay
+    grace-days: ${BILLING_GRACE_DAYS:7}
+    mock-webhook-secret: ${MOCK_WEBHOOK_SECRET:dev-mock-webhook-secret}
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID:}
+      key-secret: ${RAZORPAY_KEY_SECRET:}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  bootstrap-admin:
+    email: ${ADMIN_EMAIL:admin@cloudvault.local}
+    password: ${ADMIN_PASSWORD:}
+  worker:
+    enabled: ${WORKER_ENABLED:true}
+    scan-interval-ms: ${WORKER_SCAN_INTERVAL_MS:5000}
+    cleanup-interval-ms: ${WORKER_CLEANUP_INTERVAL_MS:60000}
+    reconcile-cron: ${WORKER_RECONCILE_CRON:0 30 2 * * *}
+  rate-limit:
+    login-per-minute: ${RATE_LOGIN_PER_MIN:10}
+    upload-per-minute: ${RATE_UPLOAD_PER_MIN:120}
+    download-per-minute: ${RATE_DOWNLOAD_PER_MIN:240}
+    public-share-per-minute: ${RATE_SHARE_PER_MIN:30}
+
+logging:
+  level:
+    com.cloudvault: INFO
+
+---
+spring:
+  config:
+    activate:
+      on-profile: worker
+server:
+  port: ${WORKER_PORT:8081}
+cloudvault:
+  worker:
+    enabled: true

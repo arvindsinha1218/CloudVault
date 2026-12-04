@@ -1,0 +1,12 @@
+.env
+*.env.local
+backend/target/
+backend/data/
+web/node_modules/
+web/dist/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+.env.prod
+web/tsconfig.tsbuildinfo

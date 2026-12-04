@@ -1,0 +1,95 @@
+# Production-style stack: web (nginx + static app) -> api -> postgres, plus a separate background worker.
+# Put a TLS-terminating load balancer (e.g. OCI Load Balancer) in front of the web service.
+# Usage: cp .env.prod.example .env.prod && edit, then
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+name: cloudvault
+
+x-api-env: &api-env
+  CLOUDVAULT_ENV: ${CLOUDVAULT_ENV:-prod}
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_NAME: cloudvault
+  DB_USERNAME: ${DB_USERNAME:?set DB_USERNAME}
+  DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+  PUBLIC_WEB_URL: ${PUBLIC_URL:?set PUBLIC_URL}
+  PUBLIC_API_URL: ${PUBLIC_URL}
+  CORS_ORIGINS: ${PUBLIC_URL}
+  STORAGE_PROVIDER: ${STORAGE_PROVIDER:-oci}
+  OCI_AUTH: ${OCI_AUTH:-instance_principal}
+  OCI_REGION: ${OCI_REGION:-}
+  OCI_NAMESPACE: ${OCI_NAMESPACE:-}
+  OCI_BUCKET: ${OCI_BUCKET:-}
+  LOCAL_STORAGE_ROOT: /app/data/objects
+  LOCAL_STORAGE_SIGNING_SECRET: ${LOCAL_STORAGE_SIGNING_SECRET:-}
+  BILLING_GATEWAY: ${BILLING_GATEWAY:-razorpay}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cloudvault
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    image: cloudvault/api:latest
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+      WORKER_ENABLED: "false"
+    volumes:
+      - objects:/app/data
+    networks: [internal, egress]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    image: cloudvault/api:latest
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+      SPRING_PROFILES_ACTIVE: worker
+    volumes:
+      - objects:/app/data
+    networks: [internal, egress]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    image: cloudvault/web:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    networks: [internal, public]
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  internal:
+    internal: true   # postgres is reachable only from here
+  egress:            # API/worker outbound: OCI Object Storage, Razorpay
+  public:
+
+volumes:
+  pgdata:
+  objects:
