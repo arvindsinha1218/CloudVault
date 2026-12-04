@@ -1,12 +1,26 @@
+# Environment files and secrets (never commit)
 .env
+.env.*
+*.env
 *.env.local
+*.pem
+*.key
+.oci/
+
+# Backend build output and local data
 backend/target/
 backend/data/
+*.log
+
+# Web dependencies and build output
 web/node_modules/
 web/dist/
+*.tsbuildinfo
+
+# Editor, OS and tool files
 .idea/
 .vscode/
 *.iml
 .DS_Store
-.env.prod
-web/tsconfig.tsbuildinfo
+Thumbs.db
+.claude/

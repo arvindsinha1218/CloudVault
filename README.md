@@ -15,17 +15,22 @@ Secure cloud storage for individuals, families and businesses in India. This rep
 
 Prerequisites: Docker Desktop and Node 20+.
 
-1. Start PostgreSQL and the API. The first run builds the image, which takes a few minutes.
+1. Create a `.env` file in the project root (it is git-ignored) with local development values:
 
-```powershell
-Copy-Item .env.example .env
 ```
+DB_USERNAME=cloudvault
+DB_PASSWORD=<choose-a-local-password>
+ADMIN_EMAIL=admin@cloudvault.local
+ADMIN_PASSWORD=<choose-an-admin-password>
+```
+
+2. Start PostgreSQL and the API. The first run builds the image, which takes a few minutes.
 
 ```powershell
 docker compose up -d --build
 ```
 
-2. Start the web app.
+3. Start the web app.
 
 ```powershell
 npm --prefix web install
@@ -62,11 +67,21 @@ Open http://localhost:5173 and create an account.
 
 ## Production deployment
 
-```powershell
-Copy-Item .env.prod.example .env.prod
-```
+Create a `.env.prod` file (git-ignored) with these settings. Generate secrets with `openssl rand -base64 48`.
 
-Fill in `.env.prod`, then run:
+| Variable | Purpose |
+|---|---|
+| `PUBLIC_URL` | Public HTTPS address of the site, e.g. `https://cloudvault.example.com` |
+| `WEB_PORT` | Host port for the web container (default 8080) |
+| `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL credentials |
+| `JWT_SECRET` | Token signing key, at least 32 random bytes |
+| `STORAGE_PROVIDER` | `oci` (or `local` for a single server) |
+| `OCI_AUTH`, `OCI_REGION`, `OCI_NAMESPACE`, `OCI_BUCKET` | Oracle Cloud Object Storage; `instance_principal` auth is recommended |
+| `BILLING_GATEWAY` | `razorpay` |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay API and webhook keys |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional: creates the first platform admin on startup |
+
+Then run:
 
 ```powershell
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
